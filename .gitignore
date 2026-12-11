@@ -15,10 +15,13 @@ build/
 
 # Virtual environments
 .env
+*.env
 .venv
+.venv/
 env/
 venv/
 ENV/
+backups/
 
 # IDE & Editor files
 .vscode/
