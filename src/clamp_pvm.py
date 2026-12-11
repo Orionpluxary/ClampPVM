@@ -6,9 +6,21 @@
 # Usage: from clamp_pvm import clamp_scope, get_stats, is_clamp_pvm_supported
 # =============================================================================
 
+import math
 import sys
 from contextlib import contextmanager
-from typing import Tuple, Dict, Any, Optional
+from typing import Tuple, Dict, Any
+
+
+def _validate_bounds(min_val: float, max_val: float) -> None:
+    """Ensure clamp bounds are real int/float values (not bool or NaN) with min <= max."""
+    for name, val in (("min_val", min_val), ("max_val", max_val)):
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise TypeError(f"{name} must be int or float (got {type(val).__name__})")
+        if math.isnan(val):
+            raise ValueError(f"{name} cannot be NaN")
+    if min_val > max_val:
+        raise ValueError(f"min_val ({min_val}) must be <= max_val ({max_val})")
 
 def is_clamp_pvm_supported() -> bool:
     """Check if the current Python interpreter has native ClampPVM VM extensions."""
@@ -29,8 +41,7 @@ def get_mode() -> bool:
 
 def set_bounds(min_val: float, max_val: float) -> None:
     """Set lower and upper numeric bounds for saturating arithmetic."""
-    if min_val > max_val:
-        raise ValueError(f"min_val ({min_val}) must be <= max_val ({max_val})")
+    _validate_bounds(min_val, max_val)
     if is_clamp_pvm_supported():
         sys.set_clamp_bounds(min_val, max_val)
     else:
@@ -84,15 +95,19 @@ class ClampContext:
     """Object-oriented controller for ClampPVM runtime configuration."""
     
     def __init__(self, min_val: float = 0.0, max_val: float = 100.0):
+        _validate_bounds(min_val, max_val)
         self.min_val = min_val
         self.max_val = max_val
 
     def __enter__(self):
-        self.prev_mode = get_mode() if is_clamp_pvm_supported() else False
-        self.prev_bounds = get_bounds() if is_clamp_pvm_supported() else (0.0, 100.0)
-        if is_clamp_pvm_supported():
-            set_bounds(self.min_val, self.max_val)
-            set_mode(True)
+        if not is_clamp_pvm_supported():
+            raise RuntimeError(
+                "ClampPVM runtime required. Run this script using 'clamp-python'."
+            )
+        self.prev_mode = get_mode()
+        self.prev_bounds = get_bounds()
+        set_bounds(self.min_val, self.max_val)
+        set_mode(True)
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):

@@ -71,7 +71,7 @@ void _Py_Clamp_Init(void) {
     if (env_min != NULL && env_min[0] != '\0') {
         char *endptr = NULL;
         double v = strtod(env_min, &endptr);
-        if (endptr != env_min) {
+        if (endptr != env_min && *endptr == '\0' && v == v) {
             _Py_Clamp_State.min_val = v;
             Py_XDECREF(_Py_Clamp_State.min_obj);
             if (strchr(env_min, '.') != NULL) {
@@ -87,7 +87,7 @@ void _Py_Clamp_Init(void) {
     if (env_max != NULL && env_max[0] != '\0') {
         char *endptr = NULL;
         double v = strtod(env_max, &endptr);
-        if (endptr != env_max) {
+        if (endptr != env_max && *endptr == '\0' && v == v) {
             _Py_Clamp_State.max_val = v;
             Py_XDECREF(_Py_Clamp_State.max_obj);
             if (strchr(env_max, '.') != NULL) {
@@ -96,6 +96,16 @@ void _Py_Clamp_Init(void) {
                 _Py_Clamp_State.max_obj = PyLong_FromLong((long)v);
             }
         }
+    }
+
+    /* Ensure env bounds never invert min > max */
+    if (_Py_Clamp_State.min_val > _Py_Clamp_State.max_val) {
+        double tmp_v = _Py_Clamp_State.min_val;
+        _Py_Clamp_State.min_val = _Py_Clamp_State.max_val;
+        _Py_Clamp_State.max_val = tmp_v;
+        PyObject *tmp_obj = _Py_Clamp_State.min_obj;
+        _Py_Clamp_State.min_obj = _Py_Clamp_State.max_obj;
+        _Py_Clamp_State.max_obj = tmp_obj;
     }
 
     /* Check PVM_CLAMP environment variable */
@@ -119,16 +129,8 @@ void _Py_SetClampMode(int enabled) {
 /* Update numerical bounds with strict type checking and order validation */
 int _Py_SetClampBounds(PyObject *min_obj, PyObject *max_obj) {
     _Py_Clamp_Init();
-    if (!PyNumber_Check(min_obj) || !PyNumber_Check(max_obj)) {
-        PyErr_SetString(PyExc_TypeError, "clamp bounds must be numeric (int or float)");
-        return -1;
-    }
-
-    int cmp = PyObject_RichCompareBool(min_obj, max_obj, Py_GT);
-    if (cmp > 0) {
-        PyErr_SetString(PyExc_ValueError, "clamp_min must be <= clamp_max");
-        return -1;
-    } else if (cmp < 0) {
+    if (PyBool_Check(min_obj) || PyBool_Check(max_obj) || !PyNumber_Check(min_obj) || !PyNumber_Check(max_obj)) {
+        PyErr_SetString(PyExc_TypeError, "clamp bounds must be numeric (int or float, not bool)");
         return -1;
     }
 
@@ -138,6 +140,18 @@ int _Py_SetClampBounds(PyObject *min_obj, PyObject *max_obj) {
     }
     double max_v = PyFloat_AsDouble(max_obj);
     if (max_v == -1.0 && PyErr_Occurred()) {
+        return -1;
+    }
+    if (min_v != min_v || max_v != max_v) {
+        PyErr_SetString(PyExc_ValueError, "clamp bounds cannot be NaN");
+        return -1;
+    }
+
+    int cmp = PyObject_RichCompareBool(min_obj, max_obj, Py_GT);
+    if (cmp > 0) {
+        PyErr_SetString(PyExc_ValueError, "clamp_min must be <= clamp_max");
+        return -1;
+    } else if (cmp < 0) {
         return -1;
     }
 
