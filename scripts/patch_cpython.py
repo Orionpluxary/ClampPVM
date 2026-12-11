@@ -33,7 +33,9 @@ def patch_cpython(cpython_dir: str):
     with open(ceval_h_path, "r") as f:
         ceval_h = f.read()
     if '#include "pycore_clamp.h"' not in ceval_h:
-        ceval_h = ceval_h.replace('#include "pycore_pystate.h"', '#include "pycore_pystate.h"\n#include "pycore_clamp.h"')
+        if '#include "pycore_pystate.h"' not in ceval_h:
+            raise RuntimeError(f"Anchor pycore_pystate.h not found in {ceval_h_path}")
+        ceval_h = ceval_h.replace('#include "pycore_pystate.h"', '#include "pycore_pystate.h"\n#include "pycore_clamp.h"', 1)
         with open(ceval_h_path, "w") as f:
             f.write(ceval_h)
         print("  [+] Included pycore_clamp.h in pycore_ceval.h")
@@ -151,7 +153,9 @@ Reset the clamped count telemetry counter to 0.");
 """
 
     if '#include "pycore_clamp.h"' not in sys_src:
-        sys_src = sys_src.replace('#include "pycore_sysmodule.h"', '#include "pycore_sysmodule.h"\n#include "pycore_clamp.h"')
+        if '#include "pycore_sysmodule.h"' not in sys_src or "static PyMethodDef sys_methods[] = {" not in sys_src or "_PySys_Create(PyThreadState *tstate, PyObject **sysmod_p)\n{" not in sys_src:
+            raise RuntimeError(f"Expected sysmodule anchors not found in {sys_path}")
+        sys_src = sys_src.replace('#include "pycore_sysmodule.h"', '#include "pycore_sysmodule.h"\n#include "pycore_clamp.h"', 1)
         sys_src = sys_src.replace(
             "static PyMethodDef sys_methods[] = {",
             clamp_methods + "\nstatic PyMethodDef sys_methods[] = {\n    {\"set_clamp_mode\", sys_set_clamp_mode, METH_O, set_clamp_mode_doc},\n    {\"get_clamp_mode\", sys_get_clamp_mode, METH_NOARGS, get_clamp_mode_doc},\n    {\"set_clamp_bounds\", sys_set_clamp_bounds, METH_VARARGS, set_clamp_bounds_doc},\n    {\"get_clamp_bounds\", sys_get_clamp_bounds, METH_NOARGS, get_clamp_bounds_doc},\n    {\"get_clamp_stats\", sys_get_clamp_stats, METH_NOARGS, get_clamp_stats_doc},\n    {\"reset_clamp_stats\", sys_reset_clamp_stats, METH_NOARGS, reset_clamp_stats_doc},"
@@ -204,6 +208,8 @@ Reset the clamped count telemetry counter to 0.");
             if (!_Py_Clamp_State.enabled && ADAPTIVE_COUNTER_TRIGGERS(counter)) {"""
     if target_spec in bc:
         bc = bc.replace(target_spec, repl_spec, 1)
+    elif "!_Py_Clamp_State.enabled && ADAPTIVE_COUNTER_TRIGGERS" not in bc:
+        raise RuntimeError(f"Expected _SPECIALIZE_BINARY_OP anchor not found in {bc_path}")
 
     target_binop = """        op(_BINARY_OP, (lhs, rhs -- res, l, r)) {
             PyObject *lhs_o = PyStackRef_AsPyObjectBorrow(lhs);
@@ -231,6 +237,8 @@ Reset the clamped count telemetry counter to 0.");
             res = PyStackRef_FromPyObjectSteal(res_o);"""
     if target_binop in bc:
         bc = bc.replace(target_binop, repl_binop, 1)
+    elif "_Py_Clamp_Apply(oparg, res_o)" not in bc:
+        raise RuntimeError(f"Expected _BINARY_OP anchor not found in {bc_path}")
 
     with open(bc_path, "w") as f:
         f.write(bc)

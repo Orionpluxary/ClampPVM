@@ -33,14 +33,18 @@ sudo mkdir -p /opt
 sudo tar -xzf "$TARBALL" -C /opt
 sudo chmod -R a+rX /opt/clamp-pvm
 
-# Ensure /opt/clamp-pvm/bin/python3 exists
-if [ -f /opt/clamp-pvm/bin/python3.16 ] && [ ! -f /opt/clamp-pvm/bin/python3 ]; then
-    sudo ln -sf /opt/clamp-pvm/bin/python3.16 /opt/clamp-pvm/bin/python3
+# Resolve python3.x binary dynamically
+PYTHON_BIN="$(find /opt/clamp-pvm/bin -maxdepth 1 -name 'python3.*' -executable ! -name '*-config' | sort -V | tail -n 1)"
+if [ -z "$PYTHON_BIN" ]; then
+    PYTHON_BIN="/opt/clamp-pvm/bin/python3"
+fi
+if [ -f "$PYTHON_BIN" ] && [ ! -f /opt/clamp-pvm/bin/python3 ]; then
+    sudo ln -sf "$PYTHON_BIN" /opt/clamp-pvm/bin/python3
 fi
 
-echo "Creating symlink /usr/local/bin/clamp-python -> /opt/clamp-pvm/bin/python3.16..."
+echo "Creating symlink /usr/local/bin/clamp-python -> ${PYTHON_BIN}..."
 sudo mkdir -p /usr/local/bin
-sudo ln -sf /opt/clamp-pvm/bin/python3.16 /usr/local/bin/clamp-python
+sudo ln -sf "$PYTHON_BIN" /usr/local/bin/clamp-python
 
 echo ""
 echo "=== Verification ==="
