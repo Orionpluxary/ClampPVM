@@ -26,17 +26,16 @@ from clamp_pvm import (
 class TestClampPVM(unittest.TestCase):
 
     def setUp(self):
-        self.assertTrue(
-            is_clamp_pvm_supported(),
-            "ClampPVM requires running under the modified 'clamp-python' interpreter."
-        )
+        if not is_clamp_pvm_supported():
+            self.skipTest("Requires ClampPVM interpreter ('clamp-python').")
         set_mode(False)
         set_bounds(0, 100)
         reset_stats()
 
     def tearDown(self):
-        set_mode(False)
-        reset_stats()
+        if is_clamp_pvm_supported():
+            set_mode(False)
+            reset_stats()
 
     def test_default_unclamped_mode(self):
         """Confirm that when clamp mode is False, arithmetic is standard CPython."""
