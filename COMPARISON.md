@@ -1,12 +1,12 @@
 # ClampPVM Architectural Comparison: Standard CPython vs. ClampPVM
 
-This document provides a line-by-line, side-by-side architectural comparison between upstream **CPython (3.16 dev)** and **ClampPVM (Flavor #7)**.
+This document provides a line-by-line, side-by-side architectural comparison between upstream **CPython (3.16 dev)** and **ClampPVM**.
 
 ---
 
 ## 1. Executive Summary
 
-| Dimension | Standard CPython | ClampPVM (Flavor #7) |
+| Dimension | Standard CPython | ClampPVM |
 |---|---|---|
 | **Arithmetic Model** | Unbounded arbitrary-precision `int`, IEEE 754 `float` | Opt-in saturating / clamped arithmetic mode with dynamic bounds $[min, max]$ |
 | **Overflow Handling** | Unbounded growth (memory allocation on integers) | Automatically clamped to upper/lower bound |

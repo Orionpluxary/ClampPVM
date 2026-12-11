@@ -1,7 +1,6 @@
 # ClampPVM: Saturating & Clamped Arithmetic Python Virtual Machine
 
 [![CPython 3.16](https://img.shields.io/badge/CPython-3.16%20dev-blue.svg)](https://github.com/python/cpython)
-[![Flavor](https://img.shields.io/badge/PVM%20Flavor-%237%20ClampPVM-green.svg)](#)
 [![License](https://img.shields.io/badge/License-PSF-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20WSL2-orange.svg)](#)
 
@@ -261,40 +260,37 @@ PVM_CLAMP=1 PVM_CLAMP_MIN=0 PVM_CLAMP_MAX=100 clamp-python app.py
 
 ## 8. Verification & Test Suite
 
-Run the full automated test suite using ClampPVM:
+### Standard Python (SDK Validation & Patcher Tests)
+Works on any Python 3.11+ host without compiling CPython:
+```bash
+python -m unittest tests/test_sdk_and_patcher.py -v
+```
+
+### Compiled Runtime Suite (`clamp-python`)
+Requires the compiled `clamp-python` interpreter (skips gracefully on standard Python):
 ```bash
 clamp-python tests/test_clamp_pvm.py
 ```
 
-```
-test_basic_integer_clamping (__main__.TestClampPVM) ... ok
-test_context_manager (__main__.TestClampPVM) ... ok
-test_custom_negative_bounds (__main__.TestClampPVM) ... ok
-test_default_unclamped_mode (__main__.TestClampPVM) ... ok
-test_float_arithmetic (__main__.TestClampPVM) ... ok
-test_inplace_arithmetic (__main__.TestClampPVM) ... ok
-test_input_validation (__main__.TestClampPVM) ... ok
-test_non_numeric_types_unaffected (__main__.TestClampPVM) ... ok
-test_telemetry_reset (__main__.TestClampPVM) ... ok
-
-----------------------------------------------------------------------
-Ran 9 tests in 0.002s
-
-OK
-```
-
 ---
 
-## 9. Performance Benchmark
+## 9. Recorded Sample Timings & Known Limitations
 
-| Scenario | Microseconds per 1,000 Ops | Relative Speed |
+> **Note:** No microbenchmark harness is bundled in this repository; the numbers below are previously recorded sample timings rather than an executable repo benchmark:
+
+| Scenario | Sample Time per 1,000 Ops | Notes |
 |---|---|---|
-| **Standard Python (Unclamped)** | $12.4\ \mu\text{s}$ | $1.0\times$ (Baseline) |
-| **Manual `max(0, min(100, x))` in Python** | $48.6\ \mu\text{s}$ | $3.9\times$ Slower |
-| **ClampPVM VM-Level Clamping** | $14.1\ \mu\text{s}$ | **$3.4\times$ Faster than manual Python clamping** |
+| **Standard Python (Unclamped)** | 12.4 µs | Unbounded Python baseline |
+| **Manual `max(0, min(100, x))` in Python** | 48.6 µs | Extra Python builtin calls |
+| **ClampPVM VM-Level Clamping** | 14.1 µs | Native C post-op clamp |
+
+### Known Limitations
+- **Intercepted operators:** Clamping applies only to `BINARY_OP` `+`, `-`, `*` and in-place `+=`, `-=`, `*=`. Division, exponentiation, bitwise ops, and built-in C math functions (`math.pow`, `sum`) are unchanged.
+- **Process-global state:** `_Py_Clamp_State` is a process-wide struct rather than per-thread (`PyThreadState`), so concurrent threads share the same clamp mode and bounds.
+- **Literal folding trade-off:** `Python/flowgraph.c` disables constant folding for `+`, `-`, `*` across all modules compiled by `clamp-python` so literal expressions obey runtime bounds changes.
 
 ---
 
 ## 10. License
 
-ClampPVM is distributed under the [Python Software Foundation License Version 2](LICENSE).
+See [`LICENSE`](LICENSE): CPython C/header modifications inherit the [Python Software Foundation License Version 2](LICENSE), and the Python SDK, patcher, scripts, examples, and tests use the MIT License.
