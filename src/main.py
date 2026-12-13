@@ -1,6 +1,6 @@
 # =============================================================================
 # FILE PURPOSE:
-# Central entry point and architecture manifest for Flavor #7: ClampPVM.
+# Central entry point and architecture manifest for ClampPVM.
 # Contains a complete codebase directory map in comments followed by a runnable
 # quick-start demo showcasing bounded arithmetic, telemetry metrics, and scoping.
 # Usage: clamp-python src/main.py

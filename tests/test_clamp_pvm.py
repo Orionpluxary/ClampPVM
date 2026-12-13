@@ -1,6 +1,6 @@
 # =============================================================================
 # FILE PURPOSE:
-# Automated regression test suite for Flavor #7: ClampPVM saturating arithmetic.
+# Automated regression test suite for ClampPVM saturating arithmetic.
 # Validates bounds enforcement, integer/float type stability, in-place operators,
 # string/collection non-interference, error handling, telemetry, and context scoping.
 # Usage: clamp-python tests/test_clamp_pvm.py
