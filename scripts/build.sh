@@ -8,15 +8,15 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
 CPYTHON_SRC="${1:-${HOME}/pvm-clamp/cpython-src}"
 
 if [ ! -d "$CPYTHON_SRC" ]; then
     echo "CPython source tree not found at $CPYTHON_SRC"
-    echo "Cloning shallow CPython checkout..."
+    echo "Cloning shallow CPython checkout (v3.16.0a2)..."
     mkdir -p "$(dirname "$CPYTHON_SRC")"
-    git clone --depth 1 https://github.com/python/cpython.git "$CPYTHON_SRC"
+    git clone --depth 1 --branch v3.16.0a2 https://github.com/python/cpython.git "$CPYTHON_SRC"
 fi
 
 echo "=================================================================="

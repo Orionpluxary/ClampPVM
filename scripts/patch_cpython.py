@@ -1,6 +1,6 @@
 # =============================================================================
 # FILE PURPOSE:
-# Automated CPython source tree patcher for Flavor #7: ClampPVM.
+# Automated CPython source tree patcher for ClampPVM.
 # Injects the saturating arithmetic C engine, internal header, bytecode hooks,
 # flowgraph constant-folding bypass, and sysmodule bindings into any CPython tree.
 # Usage: python3 scripts/patch_cpython.py [path/to/cpython-src]
@@ -293,5 +293,5 @@ Reset the clamped count telemetry counter to 0.");
     print("[*] All ClampPVM patches successfully applied!")
 
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else "/home/subha/pvm-clamp/cpython-src"
+    target = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/pvm-clamp/cpython-src")
     patch_cpython(target)
